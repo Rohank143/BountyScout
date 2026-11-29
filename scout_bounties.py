@@ -38,8 +38,7 @@ def save_seen_bounties(seen_urls):
         print(f"Error saving state file: {e}")
 
 def search_github(query, token=None):
-    """Fetch search results from GitHub Issues API."""
-    url = f"https://api.github.com/search/issues?{urllib.parse.urlencode({'q': query, 'per_page': 15})}"
+    """Fetch all search results from GitHub Issues API, handling pagination."""
     headers = {
         "Accept": "application/vnd.github+json",
         "User-Agent": "MyPersonalBountyScout",
@@ -47,14 +46,38 @@ def search_github(query, token=None):
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-        
-    req = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=20) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except Exception as e:
-        print(f"GitHub Search API Error for query '{query}': {e}")
-        return {}
+    base_params = {"q": query, "per_page": 100}
+    items = []
+    page = 1
+    while True:
+        params = base_params.copy()
+        params["page"] = page
+        url = f"https://api.github.com/search/issues?{urllib.parse.urlencode(params)}"
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as response:
+                data = json.loads(response.read().decode("utf-8"))
+                batch = data.get("items", [])
+                if not batch:
+                    break
+                items.extend(batch)
+                link_header = response.headers.get("Link")
+                if link_header and 'rel="next"' in link_header:
+                    import re
+                    match = re.search(r'<([^>]+)>;\s*rel="next"', link_header)
+                    if match:
+                        next_url = match.group(1)
+                        parsed = urllib.parse.urlparse(next_url)
+                        qs = urllib.parse.parse_qs(parsed.query)
+                        for k, v in qs.items():
+                            if k == "page":
+                                page = int(v[0])
+                                break
+                page += 1
+        except Exception as e:
+            print(f"GitHub Search API Error for query '{query}': {e}")
+            return {}
+    return {"items": items}
 
 def is_clean_candidate(item):
     """Triage logic to filter out noisy, assigned, closed, or spam tasks."""
