@@ -14,7 +14,7 @@ SEARCH_QUERIES = [
     'is:issue is:open bounty in:title,body sort:updated-desc',
     'is:issue is:open reward bounty sort:updated-desc',
     'is:issue is:open "paid" "PR" "bounty" sort:updated-desc',
-    'is:issue is:open "Opire" bounty sort:updated-desc',
+    'is:issue is:open "Opportunity" bounty sort:updated-desc',
 ]
 
 def load_seen_bounties():
