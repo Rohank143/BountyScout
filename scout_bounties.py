@@ -17,6 +17,15 @@ SEARCH_QUERIES = [
     'is:issue is:open "Opire" bounty sort:updated-desc',
 ]
 
+# Keywords (matched case-insensitively in title or body) that mark an issue as
+# noise rather than a real, actionable bounty. Bounty Scout's own "Bounty
+# Alert" meta-issues are excluded so the scout never re-notifies about itself.
+BLOCKLIST_TERMS = [
+    "airdrop", "referral", "casino", "gambling", "trading bot",
+    "blog post", "article writing", "tutorial proposal", "content creator",
+    "bounty alert",
+]
+
 def load_seen_bounties():
     """Load previously seen bounty URLs from the state file."""
     if os.path.exists(STATE_FILE):
@@ -71,12 +80,9 @@ def is_clean_candidate(item):
     title = str(item.get("title", "")).lower()
     body = str(item.get("body", "")).lower()
     
-    # 4. Skip cryptocurrency/article writing/spam keywords
-    blocklist = [
-        "airdrop", "referral", "casino", "gambling", "trading bot", 
-        "blog post", "article writing", "tutorial proposal", "content creator"
-    ]
-    if any(term in title or term in body for term in blocklist):
+    # 4. Skip cryptocurrency/article writing/spam keywords, plus the scout's own
+    # "Bounty Alert" meta-issues so the scout never re-notifies about itself.
+    if any(term in title or term in body for term in BLOCKLIST_TERMS):
         return False
         
     return True
